@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+ai_digest.html
+site/
+.venv/
+.idea/
+.vscode/

@@ -1,0 +1,50 @@
+name: Оновлення AI-дайджесту
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # кожні 6 годин (час UTC)
+  workflow_dispatch:         # дозволяє запустити вручну кнопкою "Run workflow"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Якщо попередній запуск ще йде — не запускаємо паралельний
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Тести
+        run: python -m unittest discover -s tests -v
+
+      - name: Зібрати дайджест
+        run: python ai_news.py --out site/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
